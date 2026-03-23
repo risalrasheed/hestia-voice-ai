@@ -1,10 +1,5 @@
-import random
 import uuid
 from db import get_pool
-
-
-async def get_weather(city: str) -> str:
-    return random.choice(["Sunny", "Rainy", "Windy", "Cloudy", "Stormy", "Snowy"])
 
 
 async def list_events(event_type: str = "") -> str:

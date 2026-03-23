@@ -1,6 +1,6 @@
 import os
 from livekit import agents, rtc
-from livekit.agents import AgentServer, AgentSession, Agent, room_io, TurnHandlingOptions, function_tool
+from livekit.agents import AgentServer, AgentSession, Agent, room_io, TurnHandlingOptions, function_tool, WorkerOptions
 from livekit.plugins import noise_cancellation, silero, deepgram, groq
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
@@ -12,6 +12,7 @@ from tools import (
     create_registration,
     cancel_registration,
     list_user_registrations,
+    search_faqs,
 )
 
 
@@ -24,7 +25,7 @@ class Assistant(Agent):
             You are curious, friendly, and have a sense of humor.""",
         )
 
-server = AgentServer()
+server = AgentServer(job_memory_warn_mb=1024)
 
 @server.rtc_session()
 async def my_agent(ctx: agents.JobContext):
@@ -59,6 +60,7 @@ async def my_agent(ctx: agents.JobContext):
             function_tool(create_registration, name="create_registration", description="register a participant for an event using event ID, name, email, and optional college"),
             function_tool(cancel_registration, name="cancel_registration", description="cancel a participant's registration for an event using event ID and email"),
             function_tool(list_user_registrations, name="list_user_registrations", description="list all events a user is registered for by their email"),
+            function_tool(search_faqs, name="search_faqs", description="search the Hestia '26 FAQ knowledge base for answers about the fest, registration, events, venue, fees, and contacts"),
         ],
     )
 
