@@ -1,10 +1,18 @@
 import os
 from livekit import agents, rtc
-from livekit.agents import AgentServer, AgentSession, Agent, room_io, TurnHandlingOptions
+from livekit.agents import AgentServer, AgentSession, Agent, room_io, TurnHandlingOptions, function_tool
 from livekit.plugins import noise_cancellation, silero, deepgram, groq
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
 from config import settings
+from tools import (
+    get_weather,
+    list_events,
+    get_event_details,
+    create_registration,
+    cancel_registration,
+    list_user_registrations,
+)
 
 
 class Assistant(Agent):
@@ -43,6 +51,15 @@ async def my_agent(ctx: agents.JobContext):
         turn_handling=TurnHandlingOptions(
             turn_detection=MultilingualModel(),
         ),
+
+        tools=[
+            function_tool(get_weather, name="get_weather", description="get weather of a city"),
+            function_tool(list_events, name="list_events", description="list all available events, optionally filtered by type (workshop or competition)"),
+            function_tool(get_event_details, name="get_event_details", description="get full details of an event including available seats by event ID"),
+            function_tool(create_registration, name="create_registration", description="register a participant for an event using event ID, name, email, and optional college"),
+            function_tool(cancel_registration, name="cancel_registration", description="cancel a participant's registration for an event using event ID and email"),
+            function_tool(list_user_registrations, name="list_user_registrations", description="list all events a user is registered for by their email"),
+        ],
     )
 
     await session.start(
