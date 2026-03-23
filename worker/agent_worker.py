@@ -52,7 +52,7 @@ async def my_agent(ctx: agents.JobContext):
     session = AgentSession(
         stt=deepgram.STT(
             model="nova-3",
-            language="multi",
+            language="en-IN",
             api_key=settings.DEEPGRAM_API_KEY,
         ),
 
