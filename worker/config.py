@@ -17,6 +17,9 @@ class Settings(BaseSettings):
     # Database
     DATABASE_URL: str
 
+    # Next.js platform base URL (used to post transcript messages)
+    PLATFORM_API_URL: str
+
     class Config:
         env_file = ".env"
         case_sensitive = False

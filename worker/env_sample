@@ -10,3 +10,6 @@ GROQ_API_KEY=<GROQ_API_KEY>
 
 # Database
 DATABASE_URL=postgresql://user:password@localhost:5432/voice_ai
+
+# Next.js platform base URL (no trailing slash)
+PLATFORM_API_URL=http://localhost:3000

@@ -1,10 +1,13 @@
+import asyncio
 import os
+import aiohttp
 from livekit import agents, rtc
 from livekit.agents import AgentServer, AgentSession, Agent, room_io, TurnHandlingOptions, function_tool, WorkerOptions
 from livekit.plugins import noise_cancellation, silero, deepgram, groq
 from livekit.plugins.turn_detector.multilingual import MultilingualModel
 
 from config import settings
+from db import get_pool
 from tools import (
     get_weather,
     list_events,
@@ -29,6 +32,17 @@ server = AgentServer(job_memory_warn_mb=1024)
 
 @server.rtc_session()
 async def my_agent(ctx: agents.JobContext):
+    pool = await get_pool()
+    room_id = ctx.room.name
+
+    db_session = await pool.fetchrow(
+        'SELECT id FROM "Session" WHERE "roomId" = $1', room_id
+    )
+    session_id: str | None = db_session["id"] if db_session else None
+
+    if not session_id:
+        print(f"[transcript] Warning: no DB session found for room {room_id!r}")
+
     # Create session
     session = AgentSession(
         stt=deepgram.STT(
@@ -63,6 +77,42 @@ async def my_agent(ctx: agents.JobContext):
             function_tool(search_faqs, name="search_faqs", description="search the Hestia '26 FAQ knowledge base for answers about the fest, registration, events, venue, fees, and contacts"),
         ],
     )
+
+    @session.on("conversation_item_added")
+    def on_conversation_item(event) -> None:
+        if not session_id:
+            return
+
+        item = event.item
+        role_val = item.role if isinstance(item.role, str) else item.role.value
+        if role_val not in ("user", "assistant"):
+            return
+
+        parts = []
+        for c in item.content:
+            if isinstance(c, str):
+                parts.append(c)
+            elif hasattr(c, "text") and isinstance(c.text, str):
+                parts.append(c.text)
+        content = " ".join(parts).strip()
+
+        if not content:
+            return
+
+        print(f"[transcript] {role_val}: {content[:80]}{'...' if len(content) > 80 else ''}")
+
+        async def post_message():
+            url = f"{settings.PLATFORM_API_URL}/api/session/{session_id}/message"
+            try:
+                async with aiohttp.ClientSession() as http:
+                    async with http.post(url, json={"role": role_val, "content": content}) as resp:
+                        if not resp.ok:
+                            body = await resp.text()
+                            print(f"[transcript] POST failed {resp.status}: {body}")
+            except Exception as e:
+                print(f"[transcript] Error posting message: {e}")
+
+        asyncio.ensure_future(post_message())
 
     await session.start(
         room=ctx.room,
