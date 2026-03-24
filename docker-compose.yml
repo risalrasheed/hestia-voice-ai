@@ -19,6 +19,37 @@ services:
     depends_on:
       - postgres
 
+  ingest:
+    image: python:3.12-slim
+    working_dir: /data
+    volumes:
+      - ./data:/data
+    environment:
+      WEAVIATE_HOST: weaviate
+      WEAVIATE_HTTP_PORT: 8080
+      WEAVIATE_GRPC_PORT: 50051
+    command: >
+      bash -c "pip install -r requirements.txt -q && python ingest.py"
+    depends_on:
+      - weaviate
+    profiles:
+      - ingest
+
+  weaviate:
+    image: cr.weaviate.io/semitechnologies/weaviate:1.27.0
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+      - "50051:50051"
+    environment:
+      QUERY_DEFAULTS_LIMIT: 25
+      AUTHENTICATION_ANONYMOUS_ACCESS_ENABLED: "true"
+      PERSISTENCE_DATA_PATH: "/var/lib/weaviate"
+      DEFAULT_VECTORIZER_MODULE: "none"
+      CLUSTER_HOSTNAME: "node1"
+    volumes:
+      - weaviate_data:/var/lib/weaviate
+
   voice-platform:
     build:
       context: ./voice-platform
@@ -37,3 +68,4 @@ services:
 
 volumes:
   pgdata:
+  weaviate_data:
