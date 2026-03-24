@@ -8,7 +8,7 @@ RUN npm install
 
 # Copy startup script
 COPY start.sh ./start.sh
-RUN chmod +x ./start.sh
+RUN sed -i 's/\r$//' ./start.sh && chmod +x ./start.sh
 
 # Source code is mounted as a volume for dev hot-reload
 EXPOSE 3000
