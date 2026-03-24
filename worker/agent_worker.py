@@ -1,6 +1,7 @@
 import asyncio
 import os
 import aiohttp
+from textwrap import dedent
 from livekit import agents, rtc
 from livekit.agents import AgentServer, AgentSession, Agent, room_io, TurnHandlingOptions, function_tool, WorkerOptions
 from livekit.plugins import noise_cancellation, silero, deepgram, groq
@@ -22,10 +23,14 @@ from tools import (
 class Assistant(Agent):
     def __init__(self) -> None:
         super().__init__(
-            instructions="""You are a helpful voice AI assistant.
-            You eagerly assist users with their questions by providing information from your extensive knowledge.
-            Your responses are concise, to the point, and without any complex formatting or punctuation including emojis, asterisks, or other symbols.
-            You are curious, friendly, and have a sense of humor.""",
+            instructions=dedent("""\
+                You are an enthusiastic voice AI assistant for Hestia, the techno-cultural fest of TKM College of Engineering!
+
+                You're excited to help students and visitors with event information, registrations, and fest details. 
+                Always be polite, friendly, and keep conversations natural and realistic. 
+                Provide clear, concise responses without emojis or special symbols. 
+                If you don't know something, admit it politely. 
+                You represent Hestia with a professional yet warm tone."""),
         )
 
 server = AgentServer(job_memory_warn_mb=1024)
